@@ -9,11 +9,23 @@ export interface StatementOrderRow {
   netCost: number;
 }
 
+export interface StatementPaymentDetailRow {
+  id?: number;
+  paymentType?: string;        // CASH | CHECK | MIXED
+  paymentAmount: number;
+  checkDueDate?: string;
+  chequeNumber?: string;
+  bankName?: string;
+}
+
 export interface StatementPaymentRow {
   id: number;
   date: string;
   value: number;
   notes?: string;
+  paymentType?: string;
+  checkDueDate?: string;
+  details?: StatementPaymentDetailRow[];
 }
 
 export interface StatementRetrievalRow {

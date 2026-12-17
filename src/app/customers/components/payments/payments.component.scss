@@ -15,3 +15,114 @@
     font-family: 'Cairo';
 }
 
+/* --- Numeric cells (VDS rule) --- */
+.t-num {
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+    text-align: end;
+}
+
+/* --- Inline detail-lines form --- */
+.detail-line {
+    background: var(--vn-surface-sunken);
+    border-radius: var(--vn-radius-lg);
+    padding: 0.25rem 0.75rem;
+    margin-block-end: 0.5rem;
+}
+
+.detail-line-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.remove-line-btn {
+    width: 44px;
+    height: 44px;
+    color: var(--vn-danger);
+}
+
+.details-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block-start: 0.75rem;
+    margin-block-end: 1rem;
+
+    .add-line-btn {
+        height: 44px;
+        font-weight: 700;
+        color: var(--vn-brand);
+
+        mat-icon { vertical-align: middle; }
+    }
+
+    .mybtn { margin-block-start: 0; }
+}
+
+.details-total-inline {
+    color: var(--vn-brand);
+    font-weight: 700;
+    font-family: 'Cairo';
+}
+
+.details-mismatch-warning {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--vn-warning-bg);
+    border: 1px solid var(--vn-warning);
+    color: var(--vn-warning-fg);
+    padding: 0.4rem 0.75rem;
+    border-radius: var(--vn-radius-md);
+    font-weight: 600;
+    font-family: 'Cairo';
+
+    mat-icon { color: var(--vn-warning); font-size: 20px; height: 20px; width: 20px; }
+}
+
+/* --- Expandable detail rows --- */
+.payment-row {
+    cursor: pointer;
+
+    &.expanded {
+        background: var(--vn-surface-sunken);
+        font-weight: 700;
+    }
+}
+
+.detail-row {
+    td.detail-cell {
+        background: var(--vn-surface-sunken);
+        padding: 0.75rem 1rem;
+    }
+}
+
+.detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Cairo';
+
+    th, td {
+        padding: 0.5rem 0.75rem;
+        border-block-end: 1px solid var(--vn-border-light);
+        text-align: start;
+    }
+
+    // Figures sit on the inline-end edge — the same edge their Arabic
+    // headers occupy via RTL `start`. Without this override, the
+    // `.detail-table td` rule above (0,2,1) out-specifies the bare
+    // `.t-num` utility (0,2,0), so LTR-isolated numbers were pushed to
+    // the opposite edge from their column headers.
+    td.t-num {
+        text-align: end;
+    }
+
+    th { color: var(--vn-brand); font-weight: 700; }
+}
+
+.detail-hint {
+    color: var(--vn-text-muted);
+    font-family: 'Cairo';
+}
+

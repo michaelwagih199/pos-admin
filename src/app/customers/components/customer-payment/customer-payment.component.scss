@@ -161,5 +161,61 @@
   margin-inline-start: 0.5rem;
 }
 
+/* --- Detail lines (FormArray) --- */
+.detail-line {
+  background: var(--sand);
+  border-inline-start: 6px solid var(--accent);
+  border-radius: var(--vn-radius-lg);
+  padding: .75rem 1rem .25rem;
+  margin-top: .5rem;
+}
+
+.detail-line-actions {
+  display: flex;
+  justify-content: flex-end;
+
+  .remove-line-btn {
+    width: 44px;
+    height: 44px;
+    color: var(--danger);
+  }
+}
+
+.details-toolbar {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: .75rem;
+
+  .add-line-btn {
+    height: 44px;
+    font-weight: 700;
+    font-family: var(--vn-font-body);
+    color: var(--navy);
+
+    mat-icon { vertical-align: middle; }
+  }
+}
+
+.details-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--vn-surface);
+  border: 1px dashed var(--vn-border);
+  padding: .75rem 1.25rem;
+  border-radius: var(--vn-radius-lg);
+  margin-top: 1rem;
+  font-weight: 700;
+  color: var(--vn-text);
+  font-family: var(--vn-font-body);
+
+  .details-total-value {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 /* RTL fix for Material */
 ::ng-deep .mat-mdc-form-field-appearance-outline .mat-mdc-form-field-infix { padding-inline-start: .5rem; }

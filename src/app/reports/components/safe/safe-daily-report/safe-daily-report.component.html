@@ -1,5 +1,7 @@
 <div class="daily-safe-screen" dir="rtl">
 
+  <app-report-brand-header></app-report-brand-header>
+
   <!-- ============ SCREEN HEADER ============ -->
   <div class="screen-header no-print">
     <mat-icon class="header-icon">point_of_sale</mat-icon>
@@ -168,6 +170,8 @@
                 <th>{{ arabic.dailySafeReport.receiptCode }}</th>
                 <th>{{ arabic.dailySafeReport.customer }}</th>
                 <th>{{ arabic.dailySafeReport.dateCol }}</th>
+                <th>{{ arabic.dailySafeReport.paymentType }}</th>
+                <th>{{ arabic.dailySafeReport.checkDueDate }}</th>
                 <th>{{ arabic.dailySafeReport.reference }}</th>
                 <th class="num">{{ arabic.dailySafeReport.amount }}</th>
               </tr>
@@ -183,6 +187,12 @@
                     }
                   </td>
                   <td>{{ p.paymentDate | date:'yyyy-MM-dd' }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="p.paymentType === 'CHECK' ? 'badge-credit' : 'badge-cash'">
+                      {{ p.paymentType === 'CHECK' ? arabic.dailySafeReport.checkBadge : arabic.dailySafeReport.cashPaymentBadge }}
+                    </span>
+                  </td>
+                  <td>{{ p.checkDueDate ? (p.checkDueDate | date:'yyyy-MM-dd') : '—' }}</td>
                   <td>{{ p.reference }}</td>
                   <td class="num credit">
                     +{{ p.amount | number:'1.2-2' }}
@@ -192,7 +202,7 @@
             </tbody>
             <tfoot>
               <tr>
-                <td colspan="4">{{ arabic.dailySafeReport.total }}</td>
+                <td colspan="6">{{ arabic.dailySafeReport.total }}</td>
                 <td class="num credit">+{{ report.customerPayments | number:'1.2-2' }}</td>
               </tr>
             </tfoot>

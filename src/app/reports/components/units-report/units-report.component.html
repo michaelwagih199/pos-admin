@@ -1,0 +1,122 @@
+<div class="units-screen" dir="rtl">
+  <app-report-brand-header></app-report-brand-header>
+  <div class="screen-header no-print">
+    <mat-icon class="header-icon">straighten</mat-icon>
+    <h2>{{ arabic.unitsReport.title }}</h2>
+  </div>
+
+  @if (loading) {
+    <mat-progress-bar color="accent" mode="indeterminate"></mat-progress-bar>
+  }
+
+  <mat-card class="filter-card no-print">
+    <mat-card-content>
+      <div class="filters-row">
+        <mat-form-field appearance="outline" class="date-field">
+          <mat-label>{{ arabic.unitsReport.period }}</mat-label>
+          <mat-date-range-input [rangePicker]="picker">
+            <input matStartDate [placeholder]="arabic.unitsReport.start" [(ngModel)]="startDate" autocomplete="off">
+            <input matEndDate [placeholder]="arabic.unitsReport.end" [(ngModel)]="endDate" autocomplete="off">
+          </mat-date-range-input>
+          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-date-range-picker #picker></mat-date-range-picker>
+        </mat-form-field>
+
+        <button mat-raised-button color="primary" class="action-btn" (click)="getReport()">
+          <mat-icon>search</mat-icon>
+          {{ arabic.unitsReport.show }}
+        </button>
+        <button mat-raised-button color="accent" class="action-btn" (click)="exportAsXLSX()"
+                [disabled]="!report || report.products.length === 0">
+          <mat-icon>download</mat-icon>
+          {{ arabic.unitsReport.export }}
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  @if (report) {
+    <div class="summary-row">
+      <div class="summary-card sold">
+        <span class="label">{{ arabic.unitsReport.totalUnitsSold }}</span>
+        <span class="value t-num">{{ report.totalUnitsSold }}</span>
+      </div>
+      <div class="summary-card returned">
+        <span class="label">{{ arabic.unitsReport.totalUnitsReturned }}</span>
+        <span class="value t-num">{{ report.totalUnitsReturned }}</span>
+      </div>
+      <div class="summary-card net">
+        <span class="label">{{ arabic.unitsReport.totalNetUnits }}</span>
+        <span class="value t-num">{{ report.totalNetUnits }}</span>
+      </div>
+      <div class="summary-card rolls">
+        <span class="label">{{ arabic.unitsReport.totalRollsNet }}</span>
+        <span class="value t-num">{{ report.totalRollsNet }}</span>
+      </div>
+      <div class="summary-card count">
+        <span class="label">{{ arabic.unitsReport.productCount }}</span>
+        <span class="value t-num">{{ report.productCount }}</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ arabic.unitsReport.table.productCode }}</th>
+            <th>{{ arabic.unitsReport.table.productName }}</th>
+            <th>{{ arabic.unitsReport.table.unit }}</th>
+            <th class="num">{{ arabic.unitsReport.table.unitsSold }}</th>
+            <th class="num">{{ arabic.unitsReport.table.unitsReturned }}</th>
+            <th class="num">{{ arabic.unitsReport.table.netUnits }}</th>
+            <th class="num">{{ arabic.unitsReport.table.rollsSold }}</th>
+            <th class="num">{{ arabic.unitsReport.table.rollsReturned }}</th>
+            <th class="num">{{ arabic.unitsReport.table.rollsNet }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (!report.products || report.products.length === 0) {
+            <tr>
+              <td colspan="9" class="empty">
+                <mat-icon>inbox</mat-icon>
+                <span>{{ arabic.unitsReport.empty }}</span>
+              </td>
+            </tr>
+          } @else {
+            @for (p of report.products; track p.productId) {
+              <tr>
+                <td>{{ p.productCode }}</td>
+                <td>{{ p.productName }}</td>
+                <td>{{ p.measurementUnit }}</td>
+                <td class="num t-num">{{ p.unitsSold }}</td>
+                <td class="num t-num">{{ p.unitsReturned }}</td>
+                <td class="num t-num">{{ p.netUnits }}</td>
+                <td class="num t-num">{{ p.rollsSold }}</td>
+                <td class="num t-num">{{ p.rollsReturned }}</td>
+                <td class="num t-num">{{ p.rollsNet }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+        @if (report.products && report.products.length > 0) {
+          <tfoot>
+            <tr class="totals-row">
+              <td colspan="3">{{ arabic.unitsReport.totalRow }}</td>
+              <td class="num t-num">{{ report.totalUnitsSold }}</td>
+              <td class="num t-num">{{ report.totalUnitsReturned }}</td>
+              <td class="num t-num">{{ report.totalNetUnits }}</td>
+              <td class="num t-num">{{ report.totalRollsSold }}</td>
+              <td class="num t-num">{{ report.totalRollsReturned }}</td>
+              <td class="num t-num">{{ report.totalRollsNet }}</td>
+            </tr>
+          </tfoot>
+        }
+      </table>
+    </div>
+  } @else if (!loading) {
+    <div class="empty-state">
+      <mat-icon>query_stats</mat-icon>
+      <p>{{ arabic.unitsReport.emptyHint }}</p>
+    </div>
+  }
+</div>

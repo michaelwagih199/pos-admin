@@ -100,7 +100,7 @@
                 <mat-autocomplete #productAuto="matAutocomplete" [displayWith]="displayFn">
                   @for (option of productFilteredOptions | async; track option) {
                     <mat-option [value]="option"
-                      (onSelectionChange)="OnProductSelected(option)">
+                      (onSelectionChange)="onProductSelected($event)">
                       {{ option }}
                     </mat-option>
                   }
@@ -135,10 +135,10 @@
                   <td class="cell-numeric t-num">{{ item.price }}</td>
                   <td class="cell-numeric text-accent fw-bold t-num">{{ item.total }}</td>
                   <td class="cell-numeric">
-                    <button mat-icon-button class="text-danger" (click)="deleteDynamicItem(item)" aria-label="حذف المنتج">
+                    <button mat-icon-button class="action-icon action-icon--delete" (click)="deleteDynamicItem(item)" aria-label="حذف المنتج">
                       <mat-icon>delete</mat-icon>
                     </button>
-                    <button mat-icon-button class="text-navy" (click)="openUpdateQuantity(updateQuantity, item)"
+                    <button mat-icon-button class="action-icon action-icon--edit" (click)="openUpdateQuantity(updateQuantity, item)"
                       aria-label="تعديل الكمية">
                       <mat-icon>edit</mat-icon>
                     </button>
@@ -187,7 +187,7 @@
               <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayFn">
                 @for (option of filteredOptions | async; track option) {
                   <mat-option [value]="option"
-                    (onSelectionChange)="OnHumanSelected(option)">
+                    (onSelectionChange)="onHumanSelected($event)">
                     {{ option }}
                   </mat-option>
                 }
@@ -221,7 +221,7 @@
 
           <mat-form-field appearance="outline" class="w-100 mb-1">
             <mat-label>الخصم</mat-label>
-            <input #discountInput matInput type="number" [(ngModel)]="discount">
+            <input #discountInput matInput type="number" [(ngModel)]="discount" (ngModelChange)="calcTotal()">
           </mat-form-field>
 
           <mat-form-field appearance="outline" class="w-100 mb-1">
@@ -236,7 +236,7 @@
 
           <div class="d-flex justify-content-between align-items-center p-3 net-total-box">
             <span class="fs-5 fw-bold">الصافى</span>
-            <span class="fs-4 fw-bold t-num net-total-value">{{ totalValue - (discount + paid) }}</span>
+            <span class="fs-4 fw-bold t-num net-total-value">{{ totalValue - paid }}</span>
           </div>
         </div>
 
@@ -270,7 +270,7 @@
     </button>
   </div>
   <div class="modal-body">
-    <form [formGroup]="quantityValidateForm" (ngSubmit)="quantityValidateForm.valid && onupdateQuantity()">
+    <form id="updateQuantityForm" [formGroup]="quantityValidateForm" (ngSubmit)="quantityValidateForm.valid && onupdateQuantity()">
       <!-- CanvasTopUnits (meters/kg) -->
       <mat-form-field class="w-100" appearance="outline">
         <mat-label>وزن | قياس</mat-label>
@@ -294,7 +294,7 @@
     <button mat-button type="button" (click)="modal.dismiss('Cancel click')">
       إلغاء
     </button>
-    <button mat-raised-button color="accent" (click)="onupdateQuantity()" [disabled]="!quantityValidateForm.valid">
+    <button mat-raised-button color="accent" type="submit" form="updateQuantityForm" [disabled]="!quantityValidateForm.valid">
       تحديث
     </button>
   </div>

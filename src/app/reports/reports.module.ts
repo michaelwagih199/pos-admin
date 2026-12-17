@@ -17,6 +17,8 @@ import { DynamicOrdersComponent } from './components/dialog/dynamic-orders/dynam
 import { CollectorReportComponent } from './components/collector-report/collector-report.component';
 import { SafeDailyReportComponent } from './components/safe/safe-daily-report/safe-daily-report.component';
 import { SupplierStatementComponent } from './components/supplier-statement/supplier-statement.component';
+import { UnitsReportComponent } from './components/units-report/units-report.component';
+import { ReportBrandHeaderComponent } from './components/shared/report-brand-header/report-brand-header.component';
 
 @NgModule({
   declarations: [
@@ -32,9 +34,10 @@ import { SupplierStatementComponent } from './components/supplier-statement/supp
     DynamicOrdersComponent,
     CollectorReportComponent,
     SafeDailyReportComponent,
-    SupplierStatementComponent
+    SupplierStatementComponent,
+    UnitsReportComponent
   ],
-  imports: [CommonModule, ReportsRoutingModule, SharedModule],
+  imports: [CommonModule, ReportsRoutingModule, SharedModule, ReportBrandHeaderComponent],
   providers: [{ provide: MAT_DATE_LOCALE, useValue: 'en-GB' }],
 })
 export class ReportsModule {}

@@ -43,6 +43,10 @@ export class ReportListComponent implements OnInit {
 toDailySafe() {
   this.router.navigateByUrl('reports/daily-safe');
 }
+
+toUnitsReport() {
+  this.router.navigateByUrl('reports/units');
+}
 openStockReport(): void {
   const w = window.open('', '_blank');
   if (!w) { alert('Please allow popups'); return; }

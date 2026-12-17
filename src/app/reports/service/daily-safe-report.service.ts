@@ -10,6 +10,8 @@ export interface CustomerPaymentRow {
   paymentDate: string;
   reference: string;
   amount: number;
+  paymentType?: string;
+  checkDueDate?: string;
 }
 
 export interface CashSaleRow {

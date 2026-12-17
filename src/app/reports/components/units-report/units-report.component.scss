@@ -1,0 +1,197 @@
+// ============================================================
+// Units Sold Report — built on the tokenized supplier-statement screen
+// ============================================================
+// Every colour comes from a design-system token; no raw hex, no physical
+// left/right properties. Numeric cells use the shared .num mixins plus the
+// global .t-num utility (tabular-nums + LTR isolation).
+// ============================================================
+
+@use 'src/app/shared/styles/report-tables' as rt;
+
+.units-screen {
+  @include rt.table-base;
+
+  font-family: var(--vn-font-body);
+  background: var(--sand);
+  min-height: calc(100vh - 64px);
+  padding: var(--vn-space-5);
+}
+
+.screen-header {
+  display: flex;
+  align-items: center;
+  gap: var(--vn-space-3);
+  background: var(--vn-surface);
+  border-top: 4px solid var(--navy);
+  border-radius: var(--vn-radius-lg);
+  padding: var(--vn-space-4) var(--vn-space-5);
+  margin-bottom: var(--vn-space-4);
+  box-shadow: var(--vn-shadow-2);
+
+  .header-icon {
+    color: var(--navy);
+    font-size: var(--vn-text-num-lg);
+    height: 32px;
+    width: 32px;
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--navy);
+    font-weight: var(--vn-weight-bold);
+  }
+}
+
+.filter-card {
+  background: var(--vn-surface);
+  border-radius: var(--vn-radius-lg);
+  border-top: 4px solid var(--accent);
+  box-shadow: var(--vn-shadow-2);
+  margin-bottom: var(--vn-space-4);
+}
+
+.filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vn-space-4);
+
+  .date-field {
+    flex: 2 1 260px;
+    min-width: 260px;
+  }
+
+  .action-btn {
+    height: 52px;
+    min-width: 150px;
+    font-family: var(--vn-font-body);
+    font-weight: var(--vn-weight-bold);
+  }
+}
+
+.summary-row {
+  @include rt.summary-row;
+}
+
+.summary-card {
+  @include rt.summary-card;
+
+  &.sold     { background: var(--navy); }
+  &.returned { background: var(--accent); }
+  &.net      { background: var(--vn-success); }
+  &.rolls    { background: var(--vn-info); }
+  &.count    { background: var(--vn-text-muted); }
+}
+
+.table-wrap {
+  background: var(--vn-surface);
+  border-radius: var(--vn-radius-lg);
+  box-shadow: var(--vn-shadow-2);
+  overflow-x: auto;
+}
+
+.data-table {
+  @include rt.table-base;
+
+  thead th {
+    background: var(--vn-surface-hover);
+    color: var(--navy);
+    font-weight: var(--vn-weight-black);
+    font-size: var(--vn-text-sm);
+    padding: 12px 14px;
+    text-align: start;
+    border-bottom: 2px solid var(--navy);
+    white-space: nowrap;
+    font-family: var(--vn-font-body);
+  }
+
+  tbody td {
+    padding: 12px 14px;
+    font-size: var(--vn-text-sm);
+    color: var(--vn-text);
+    border-bottom: 1px solid var(--vn-border-light);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  .num {
+    @include rt.num-cell;
+  }
+
+  th.num {
+    @include rt.num-header;
+  }
+
+  tbody tr:nth-child(even) td {
+    background: var(--vn-surface-alt);
+  }
+
+  tbody tr:hover td {
+    background: var(--vn-surface-hover);
+    transition: background var(--vn-duration-fast) var(--vn-ease);
+  }
+
+  tfoot td {
+    padding: 12px 14px;
+    font-size: var(--vn-text-sm);
+    font-weight: var(--vn-weight-bold);
+    color: var(--navy);
+    background: var(--vn-surface-sunken);
+    border-top: 2px solid var(--navy);
+    border-bottom: none;
+    text-align: start;
+  }
+
+  tfoot .num {
+    @include rt.num-cell;
+  }
+}
+
+.empty {
+  @include rt.empty-row;
+
+  mat-icon {
+    vertical-align: middle;
+    margin-inline-end: var(--vn-space-1);
+    font-size: 18px;
+    height: 18px;
+    width: 18px;
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vn-space-2);
+  background: var(--vn-surface);
+  border-radius: var(--vn-radius-lg);
+  box-shadow: var(--vn-shadow-2);
+  padding: var(--vn-space-12) var(--vn-space-4);
+  color: var(--vn-text-muted);
+
+  mat-icon {
+    font-size: 64px;
+    height: 64px;
+    width: 64px;
+    opacity: 0.45;
+    color: var(--navy);
+  }
+
+  p {
+    margin: 0;
+    font-size: var(--vn-text-base);
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .units-screen {
+    background: var(--vn-surface);
+    padding: 0;
+  }
+}

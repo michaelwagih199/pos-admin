@@ -1,7 +1,8 @@
 import { FormBuilder } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 
+import { AppConstants } from '../../../_helpers/constants';
 import { DynamicDetailsDao } from '../../models/dynamic-order-request';
 import { SaleOrderComponent } from './sale-order.component';
 
@@ -136,5 +137,84 @@ describe('SaleOrderComponent — manual price override', () => {
 
     expect(component.producForm.get('customPrice')?.value).toBeNull();
     expect(component.quantityValidateForm.get('modalCustomPrice')?.value).toBeNull();
+  });
+
+  it('productSearch sends the typed units and rolls (regression for the 1 / 1 bug)', () => {
+    const { component, dynamicItemService } = makeComponent();
+    component.producForm.get('quantityControl')?.setValue(100);
+    component.producForm.get('pieceQuantityControl')?.setValue(10);
+    component.saleOrderObj.searchType = AppConstants.SEARCH_BY_CODE;
+
+    component.productSearch('P-1');
+
+    expect(dynamicItemService.findDynamicProductByCode).toHaveBeenCalledTimes(1);
+    expect(dynamicItemService.findDynamicProductByCode).toHaveBeenCalledWith(
+      expect.objectContaining({
+        productCode: 'P-1',
+        canvasTopUnits: 100,
+        quantity: 10,
+      })
+    );
+  });
+
+  it('ignores a second productSearch while the first is still in flight', () => {
+    const { component, dynamicItemService } = makeComponent();
+    const pending = new Subject<any>();
+    dynamicItemService.findDynamicProductByCode.mockReturnValue(pending.asObservable());
+    component.producForm.get('quantityControl')?.setValue(100);
+    component.producForm.get('pieceQuantityControl')?.setValue(10);
+
+    component.productSearch('P-1');
+    component.productSearch('P-1');
+
+    expect(dynamicItemService.findDynamicProductByCode).toHaveBeenCalledTimes(1);
+
+    pending.complete();
+  });
+
+  it('keeps the typed quantities and adds no line when the add is rejected', () => {
+    const { component, dynamicItemService } = makeComponent();
+    dynamicItemService.findDynamicProductByCode.mockReturnValue(
+      of({
+        data: {
+          dynamicDetailsDao: [],
+          totalPrice: 0,
+          message: 'Quantity Not Enough In Stock',
+          code: 400,
+        },
+      })
+    );
+    component.producForm.get('quantityControl')?.setValue(100);
+    component.producForm.get('pieceQuantityControl')?.setValue(10);
+
+    component.productSearch('P-1');
+
+    expect(component.producForm.get('quantityControl')?.value).toBe(100);
+    expect(component.producForm.get('pieceQuantityControl')?.value).toBe(10);
+    expect(component.dynamicOrderList.length).toBe(0);
+  });
+
+  it('resets the quantities to 1 / 1 after a successful add', () => {
+    const { component } = makeComponent();
+    component.producForm.get('quantityControl')?.setValue(100);
+    component.producForm.get('pieceQuantityControl')?.setValue(10);
+
+    component.productSearch('P-1');
+
+    expect(component.producForm.get('quantityControl')?.value).toBe(1);
+    expect(component.producForm.get('pieceQuantityControl')?.value).toBe(1);
+  });
+
+  it('onProductSelected ignores deselect and non-user-input events', () => {
+    const { component, dynamicItemService } = makeComponent();
+
+    component.onProductSelected({ isUserInput: false, source: { selected: true, value: 'P-1' } } as any);
+    component.onProductSelected({ isUserInput: true, source: { selected: false, value: 'P-1' } } as any);
+
+    expect(dynamicItemService.findDynamicProductByCode).not.toHaveBeenCalled();
+
+    component.onProductSelected({ isUserInput: true, source: { selected: true, value: 'P-1' } } as any);
+
+    expect(dynamicItemService.findDynamicProductByCode).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,0 +1,29 @@
+.report-brand {
+  width: 100%;
+  border-collapse: collapse;
+  border-bottom: 3px solid var(--vn-brand);
+  margin: 0 0 12px;
+}
+.report-brand td { vertical-align: middle; padding: 0 0 10px; }
+.report-brand__name {
+  color: var(--vn-brand);
+  font-size: 20pt;
+  font-weight: 700;
+  text-align: start;
+  line-height: 1.2;
+}
+.report-brand__logo { width: 1%; text-align: end; white-space: nowrap; }
+.report-brand__logo img {
+  height: 84px;
+  max-width: 96px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+@media print {
+  .report-brand {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .report-brand__logo img { height: 72px; }
+}

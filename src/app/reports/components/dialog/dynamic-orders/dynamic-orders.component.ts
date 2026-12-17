@@ -108,15 +108,20 @@ export class DynamicOrdersComponent {
 
   onPrinting(item: OrderPaymentModel) {
     this.dialogRef.close(true);
-    this.orderServiceInvoce.getSaleOrderInvoce(item.saleOrder.orderCode, 'N').subscribe((response) => {
-      this.invoceorderPrinting = response;
-      let dataServer = {
-        orderCode: response.data.orderCode,
-        excludeOrder: 'Y',
-      };
-      this.dataServer.changeMessage(dataServer);
+    this.orderServiceInvoce.getSaleOrderInvoce(item.saleOrder.orderCode, 'N').subscribe({
+      next: (response) => {
+        this.invoceorderPrinting = response;
+        this.dataServer.changeMessage({
+          orderCode: response.data.orderCode,
+          excludeOrder: 'Y',
+        });
+        this.redirectTo('/printing/sale-order-invoice');
+      },
+      error: (err) => {
+        console.error(err);
+        // no navigation — let the user retry
+      },
     });
-    this.redirectTo(`/printing/sale-order-invoice`);
   }
 
   redirectTo(uri: string) {

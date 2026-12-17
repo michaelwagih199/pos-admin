@@ -15,3 +15,212 @@
     </ngb-carousel>
   }
 </div>
+
+<section class="home-dashboard" dir="rtl">
+  <header class="dash-header">
+    <div class="dash-titles">
+      <h1>{{ home.title }}</h1>
+      <p class="dash-sub">{{ home.subtitle }}</p>
+    </div>
+    <div class="dash-actions">
+      <span class="dash-date t-num">{{ today | date:'dd/MM/yyyy' }}</span>
+      <button type="button" class="dash-refresh" (click)="load()" [disabled]="isLoading">
+        {{ home.refresh }}
+      </button>
+      <button
+        type="button"
+        class="dash-toggle"
+        (click)="toggleDashboard()"
+        [attr.aria-expanded]="expanded"
+        aria-controls="dashboard-body"
+      >
+        <span class="dash-toggle__chevron" [class.dash-toggle__chevron--open]="expanded" aria-hidden="true">▾</span>
+        {{ expanded ? home.hideData : home.showData }}
+      </button>
+    </div>
+  </header>
+
+  @if (isLoading) {
+    <div class="dash-loading" role="status" [attr.aria-label]="home.loading">
+      <span class="dash-loading__bar"></span>
+    </div>
+  }
+
+  @if (expanded) {
+    <div id="dashboard-body" class="dash-body">
+      <div class="kpi-grid">
+        @for (card of cards; track card.key) {
+          <a
+            class="kpi"
+            [routerLink]="card.link"
+            [class.kpi--brand]="card.tone === 'brand'"
+            [class.kpi--accent]="card.tone === 'accent'"
+            [class.kpi--warning]="card.tone === 'warning'"
+            [class.kpi--danger]="card.tone === 'danger'"
+          >
+            <span class="kpi-label">{{ card.label }}</span>
+            <span class="kpi-value">
+              @if (card.value === null) {
+                <span class="t-num">—</span>
+              } @else {
+                <span class="t-num">{{ card.value | number:card.format }}</span>
+                @if (card.money) {
+                  <span class="kpi-currency">{{ home.currency }}</span>
+                }
+              }
+            </span>
+            <span class="kpi-hint">{{ card.hint }}</span>
+          </a>
+        }
+      </div>
+
+      @if (hasError) {
+        <p class="dash-error" role="status">{{ home.loadError }}</p>
+      }
+
+      <div class="chart-grid">
+        <article class="chart-card chart-card--wide">
+          <div class="chart-head">
+            <h3>{{ home.salesTrend }}</h3>
+            <span class="chart-sub">{{ home.last7Days }}</span>
+          </div>
+
+          @if (trendHasData) {
+            <div class="chart-plot" dir="ltr" role="img" [attr.aria-label]="trendAria">
+              <svg viewBox="0 0 700 220" class="bar-chart" aria-hidden="true" focusable="false">
+                @for (y of gridLines; track y) {
+                  <line class="grid-line" x1="0" [attr.y1]="y" x2="700" [attr.y2]="y" />
+                }
+                @for (bar of trendBars; track bar.key; let i = $index) {
+                  <rect
+                    class="bar"
+                    [class.bar--today]="bar.isToday"
+                    [attr.x]="i * 100 + 14"
+                    [attr.y]="200 - bar.height"
+                    width="72"
+                    [attr.height]="bar.height"
+                    rx="4"
+                  >
+                    <title>{{ bar.label }} — {{ bar.total | number:'1.2-2' }} {{ home.currency }}</title>
+                  </rect>
+                }
+              </svg>
+              <div class="chart-x">
+                @for (bar of trendBars; track bar.key) {
+                  <span class="t-num">{{ bar.label }}</span>
+                }
+              </div>
+            </div>
+          } @else {
+            <p class="chart-empty">{{ home.noData }}</p>
+          }
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h3>{{ home.cashVsCredit }}</h3>
+          </div>
+
+          @if (salesMix.total > 0) {
+            <div class="mix-body" role="img" [attr.aria-label]="mixAria">
+              <svg viewBox="0 0 120 120" class="donut" aria-hidden="true" focusable="false">
+                <circle class="donut-track" cx="60" cy="60" r="48" fill="none" stroke-width="14" />
+                <circle
+                  class="donut-seg donut-seg--cash"
+                  cx="60"
+                  cy="60"
+                  r="48"
+                  [attr.stroke-dasharray]="salesMix.cashLen + ' ' + donutCircumference"
+                  stroke-dashoffset="0"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="donut-seg donut-seg--credit"
+                  cx="60"
+                  cy="60"
+                  r="48"
+                  [attr.stroke-dasharray]="salesMix.creditLen + ' ' + donutCircumference"
+                  [attr.stroke-dashoffset]="-salesMix.cashLen"
+                  transform="rotate(-90 60 60)"
+                />
+              </svg>
+
+              <ul class="legend">
+                <li class="legend-row">
+                  <span class="legend-swatch legend-swatch--cash"></span>
+                  <span class="legend-label">{{ home.cash }}</span>
+                  <span class="legend-value t-num">{{ salesMix.cash | number:'1.2-2' }} {{ home.currency }}</span>
+                  <span class="legend-pct t-num">{{ salesMix.cashPct | number:'1.1-1' }}%</span>
+                </li>
+                <li class="legend-row">
+                  <span class="legend-swatch legend-swatch--credit"></span>
+                  <span class="legend-label">{{ home.credit }}</span>
+                  <span class="legend-value t-num">{{ salesMix.credit | number:'1.2-2' }} {{ home.currency }}</span>
+                  <span class="legend-pct t-num">{{ salesMix.creditPct | number:'1.1-1' }}%</span>
+                </li>
+              </ul>
+            </div>
+          } @else {
+            <p class="chart-empty">{{ home.noData }}</p>
+          }
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-head">
+            <h3>{{ home.stockHealth }}</h3>
+            <span class="chart-sub t-num">{{ stockHealth.total | number:'1.0-0' }}</span>
+          </div>
+
+          @if (stockHealth.total > 0) {
+            <div class="stack-bar" role="img" [attr.aria-label]="stockAria">
+              <span class="seg seg--ok" [style.flex-grow]="stockHealth.ok"></span>
+              <span class="seg seg--low" [style.flex-grow]="stockHealth.low"></span>
+              <span class="seg seg--out" [style.flex-grow]="stockHealth.out"></span>
+            </div>
+
+            <ul class="legend legend--stack">
+              <li class="legend-row">
+                <span class="legend-swatch legend-swatch--ok"></span>
+                <span class="legend-label">{{ home.ok }}</span>
+                <span class="legend-value t-num">{{ stockHealth.ok | number:'1.0-0' }}</span>
+              </li>
+              <li class="legend-row">
+                <span class="legend-swatch legend-swatch--low"></span>
+                <span class="legend-label">{{ home.low }}</span>
+                <span class="legend-value t-num">{{ stockHealth.low | number:'1.0-0' }}</span>
+              </li>
+              <li class="legend-row">
+                <span class="legend-swatch legend-swatch--out"></span>
+                <span class="legend-label">{{ home.out }}</span>
+                <span class="legend-value t-num">{{ stockHealth.out | number:'1.0-0' }}</span>
+              </li>
+            </ul>
+          } @else {
+            <p class="chart-empty">{{ home.noData }}</p>
+          }
+        </article>
+
+        <article class="chart-card chart-card--wide">
+          <div class="chart-head">
+            <h3>{{ home.topProducts }}</h3>
+            <span class="chart-sub">{{ home.beforeDiscount }}</span>
+          </div>
+
+          @if (topProducts.length) {
+            <div class="rank-list">
+              @for (row of topProducts; track row.productCode; let i = $index) {
+                <div class="rank-row">
+                  <span class="rank-name" [title]="row.productName">{{ i + 1 }}. {{ row.productName }}</span>
+                  <span class="rank-track"><span class="rank-fill" [style.width.%]="row.pct"></span></span>
+                  <span class="rank-value t-num">{{ row.revenue | number:'1.2-2' }} {{ home.currency }}</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="chart-empty">{{ home.noData }}</p>
+          }
+        </article>
+      </div>
+    </div>
+  }
+</section>

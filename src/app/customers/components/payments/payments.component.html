@@ -9,7 +9,8 @@
         <mat-form-field appearance="fill">
           <mat-label>{{arabic.customers.util.paymentValue}}</mat-label>
           <input matInput type="number" required placeholder="{{arabic.customers.util.paymentValue}}"
-            formControlName="paymentValue" [(ngModel)]="customerPayment.paymentValue" autocomplete="off">
+            formControlName="paymentValue" autocomplete="off">
+          <mat-hint>{{arabic.customerPayment.detailsTotal}}</mat-hint>
         </mat-form-field>
       </div>
 
@@ -17,7 +18,7 @@
         <mat-form-field appearance="fill">
           <mat-label>{{arabic.customers.util.paymentDate}}</mat-label>
           <input matInput required [matDatepicker]="picker" formControlName="paymentDate"
-            [(ngModel)]="customerPayment.paymentDate" autocomplete="off">
+            autocomplete="off">
           <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
           <mat-datepicker #picker></mat-datepicker>
         </mat-form-field>
@@ -27,20 +28,115 @@
         <mat-form-field appearance="fill">
           <mat-label>{{arabic.util.tables.notes}}</mat-label>
           <textarea matInput placeholder="{{arabic.util.tables.notes}}" formControlName="notes"
-          [(ngModel)]="customerPayment.notes" autocomplete="off"></textarea>
+          autocomplete="off"></textarea>
         </mat-form-field>
       </div>
-      <div class="col">
-        <button mat-raised-button color="accent" class="mybtn" (click)="addPayment()"
-        [disabled]="!validateForm.valid">{{arabic.stock.category.util.dialog.addDialog.buttons.save}}</button>
-      </div>
+    </div>
+
+    <!-- ===== تفاصيل الدفعة (سطور الدفعة 1..N) ===== -->
+    <div formArrayName="details">
+      @for (line of details.controls; track $index) {
+        <div class="detail-line" [formGroupName]="$index">
+          <div class="row g-2 align-items-start">
+            <div class="col">
+              <mat-form-field appearance="fill">
+                <mat-label>{{arabic.customerPayment.paymentType}}</mat-label>
+                <mat-select formControlName="paymentType"
+                  (selectionChange)="onLineTypeChange($index, $event.value)">
+                  <mat-option [value]="'CASH'">{{arabic.customerPayment.cash}}</mat-option>
+                  <mat-option [value]="'CHECK'">{{arabic.customerPayment.check}}</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <div class="col">
+              <mat-form-field appearance="fill">
+                <mat-label>{{arabic.customerPayment.lineAmount}}</mat-label>
+                <input matInput type="number" step="0.01" min="0.01" formControlName="amount"
+                  autocomplete="off">
+                @if (line.get('amount')?.hasError('required')) {
+                  <mat-error>{{arabic.customers.util.paymentValue}}</mat-error>
+                }
+              </mat-form-field>
+            </div>
+
+            @if (line.get('paymentType')?.value === 'CHECK') {
+              <div class="col">
+                <mat-form-field appearance="fill">
+                  <mat-label>{{arabic.customerPayment.checkDueDate}}</mat-label>
+                  <input matInput [matDatepicker]="duePicker" formControlName="checkDueDate"
+                    autocomplete="off">
+                  <mat-datepicker-toggle matSuffix [for]="duePicker"></mat-datepicker-toggle>
+                  <mat-datepicker #duePicker></mat-datepicker>
+                  @if (line.get('checkDueDate')?.hasError('required')) {
+                    <mat-error>{{arabic.customerPayment.checkDueDateRequired}}</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
+              <div class="col">
+                <mat-form-field appearance="fill">
+                  <mat-label>{{arabic.customerPayment.chequeNumber}}</mat-label>
+                  <input matInput formControlName="chequeNumber" autocomplete="off">
+                  @if (line.get('chequeNumber')?.hasError('required')) {
+                    <mat-error>{{arabic.customerPayment.chequeNumberRequired}}</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
+              <div class="col">
+                <mat-form-field appearance="fill">
+                  <mat-label>{{arabic.customerPayment.bankName}}</mat-label>
+                  <input matInput formControlName="bankName" autocomplete="off">
+                </mat-form-field>
+              </div>
+            }
+
+            <div class="col detail-line-actions">
+              <button mat-icon-button type="button" class="remove-line-btn"
+                (click)="removeDetailLine($index)"
+                [disabled]="details.length <= 1"
+                [attr.aria-label]="arabic.customerPayment.removePaymentLine">
+                <mat-icon>remove_circle_outline</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="details-toolbar">
+      <button mat-stroked-button type="button" class="add-line-btn" (click)="addDetailLine()">
+        <mat-icon>add_circle_outline</mat-icon> {{arabic.customerPayment.addPaymentLine}}
+      </button>
+      <span class="details-total-inline t-num">
+        {{arabic.customerPayment.detailsTotal}}: {{detailsTotal | number:'1.2-2'}} {{arabic.customerPayment.currency}}
+      </span>
+      @if (isDetailsMismatch) {
+        <span class="details-mismatch-warning">
+          <mat-icon>warning</mat-icon> {{arabic.customerPayment.detailsMismatch}}
+        </span>
+      }
+      <button mat-raised-button color="accent" class="mybtn" (click)="addPayment()"
+        [disabled]="!validateForm.valid || isDetailsMismatch">{{arabic.stock.category.util.dialog.addDialog.buttons.save}}</button>
     </div>
   </form>
   <mat-divider></mat-divider>
   <!--end tables-->
   <div class="mt-2">
-    <table mat-table
-      [dataSource]="customerPaymentList | paginate: {itemsPerPage: pageSize, currentPage: page, totalItems:count}">
+    <table mat-table multiTemplateDataRows
+      [dataSource]="customerPaymentList | paginate: {id: 'customer-payment', itemsPerPage: pageSize, currentPage: page, totalItems:count}">
+
+      <!-- Expand toggle -->
+      <ng-container matColumnDef="expand">
+        <th mat-header-cell *matHeaderCellDef> </th>
+        <td mat-cell *matCellDef="let element">
+          <button mat-icon-button (click)="$event.stopPropagation(); toggleDetails(element)"
+            [attr.aria-label]="arabic.customerPayment.paymentDetails">
+            <mat-icon>{{expandedRow === element ? 'expand_less' : 'expand_more'}}</mat-icon>
+          </button>
+        </td>
+      </ng-container>
 
       <ng-container matColumnDef="id">
         <th mat-header-cell *matHeaderCellDef> {{arabic.util.tables.id}} </th>
@@ -50,12 +146,26 @@
       <!-- Name Column -->
       <ng-container matColumnDef="paymentDate">
         <th mat-header-cell *matHeaderCellDef> التاريخ </th>
-        <td mat-cell *matCellDef="let element"> {{element.paymentDate|date: 'yyyy-MM-dd'}} </td>
+        <td mat-cell *matCellDef="let element" class="t-num"> {{element.paymentDate|date: 'yyyy-MM-dd'}} </td>
       </ng-container>
 
       <ng-container matColumnDef="paymentValue">
         <th mat-header-cell *matHeaderCellDef> قيمة الدفعة </th>
-        <td mat-cell *matCellDef="let element"> {{element.paymentValue}} </td>
+        <td mat-cell *matCellDef="let element" class="t-num"> {{element.paymentValue}} </td>
+      </ng-container>
+
+      <ng-container matColumnDef="paymentType">
+        <th mat-header-cell *matHeaderCellDef> {{arabic.customerPayment.paymentType}} </th>
+        <td mat-cell *matCellDef="let element">
+          {{element.paymentType === 'CHECK' ? arabic.customerPayment.check : element.paymentType === 'MIXED' ? arabic.customerPayment.mixed : arabic.customerPayment.cash}}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="checkDueDate">
+        <th mat-header-cell *matHeaderCellDef> {{arabic.customerPayment.checkDueDate}} </th>
+        <td mat-cell *matCellDef="let element" class="t-num">
+          {{element.checkDueDate ? (element.checkDueDate | date: 'yyyy-MM-dd') : '—'}}
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="notes">
@@ -68,16 +178,58 @@
         <th mat-header-cell *matHeaderCellDef> </th>
         <td mat-cell *matCellDef="let element" class="action-link">
 
-          <button mat-icon-button class="action-icon action-icon--delete" (click)="deletePayment(element)">
+          <button mat-icon-button class="action-icon action-icon--delete"
+            (click)="$event.stopPropagation(); deletePayment(element)">
             <mat-icon>delete</mat-icon>
           </button>
         </td>
       </ng-container>
+
+      <!-- Expanded detail row (lazy-loads via getPaymentDetails, cached per row) -->
+      <ng-container matColumnDef="expandedDetail">
+        <td mat-cell *matCellDef="let element" class="detail-cell" [attr.colspan]="displayedColumns.length">
+          @if (expandedRow === element) {
+            @if (detailCache.get(element.id); as details) {
+              @if (details.length) {
+                <table class="detail-table">
+                  <thead>
+                    <tr>
+                      <th>{{arabic.customerPayment.paymentType}}</th>
+                      <th>{{arabic.customerPayment.lineAmount}}</th>
+                      <th>{{arabic.customerPayment.checkDueDate}}</th>
+                      <th>{{arabic.customerPayment.chequeNumber}}</th>
+                      <th>{{arabic.customerPayment.bankName}}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (d of details; track d.id) {
+                      <tr>
+                        <td>{{d.paymentType === 'CHECK' ? arabic.customerPayment.check : arabic.customerPayment.cash}}</td>
+                        <td class="t-num">{{d.paymentAmount}}</td>
+                        <td class="t-num">{{d.checkDueDate ? (d.checkDueDate | date: 'yyyy-MM-dd') : '—'}}</td>
+                        <td>{{d.chequeNumber || '—'}}</td>
+                        <td>{{d.bankName || '—'}}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              } @else {
+                <span class="detail-hint">{{arabic.customerPayment.noDetails}}</span>
+              }
+            } @else {
+              <span class="detail-hint">...</span>
+            }
+          }
+        </td>
+      </ng-container>
+
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="payment-row"
+        [class.expanded]="expandedRow === row" (click)="toggleDetails(row)"></tr>
+      <tr mat-row *matRowDef="let row; columns: ['expandedDetail'];" class="detail-row"></tr>
     </table>
     <div class="text-center mt-3" style="direction: ltr;">
-      <pagination-controls (pageChange)="handlePageChange($event)"></pagination-controls>
+      <pagination-controls id="customer-payment" (pageChange)="handlePageChange($event)"></pagination-controls>
     </div>
   </div>
   <mat-divider></mat-divider>

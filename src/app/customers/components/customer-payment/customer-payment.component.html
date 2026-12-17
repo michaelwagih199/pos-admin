@@ -75,8 +75,95 @@
               <mat-label>{{ arabic.customerPayment.paymentValue }}</mat-label>
               <input matInput type="number" step="0.01" min="0.01" formControlName="paymentValue">
               <span matSuffix class="suffix-text">{{ arabic.customerPayment.currency }}</span>
+              <mat-hint>{{ arabic.customerPayment.detailsTotal }}</mat-hint>
             </mat-form-field>
           </div>
+        </div>
+
+        <!-- ===== تفاصيل الدفعة (سطور الدفعة 1..N) ===== -->
+        <div class="section-title mt-4">{{ arabic.customerPayment.paymentDetails }}</div>
+
+        <div formArrayName="details">
+          @for (line of details.controls; track $index) {
+            <div class="detail-line" [formGroupName]="$index">
+              <div class="row g-3 align-items-start">
+                <div class="col-md-3 col-6">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>{{ arabic.customerPayment.paymentType }}</mat-label>
+                    <mat-select formControlName="paymentType"
+                      (selectionChange)="onLineTypeChange($index, $event.value)">
+                      <mat-option [value]="'CASH'">{{ arabic.customerPayment.cash }}</mat-option>
+                      <mat-option [value]="'CHECK'">{{ arabic.customerPayment.check }}</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+
+                <div class="col-md-3 col-6">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>{{ arabic.customerPayment.lineAmount }}</mat-label>
+                    <input matInput type="number" step="0.01" min="0.01" formControlName="amount">
+                    <span matSuffix class="suffix-text">{{ arabic.customerPayment.currency }}</span>
+                    @if (line.get('amount')?.hasError('required')) {
+                      <mat-error>{{ arabic.customers.util.paymentValue }}</mat-error>
+                    }
+                  </mat-form-field>
+                </div>
+
+                @if (line.get('paymentType')?.value === 'CHECK') {
+                  <div class="col-md-2 col-6">
+                    <mat-form-field appearance="outline" class="w-100">
+                      <mat-label>{{ arabic.customerPayment.checkDueDate }}</mat-label>
+                      <input matInput [matDatepicker]="duePicker" formControlName="checkDueDate">
+                      <mat-datepicker-toggle matSuffix [for]="duePicker"></mat-datepicker-toggle>
+                      <mat-datepicker #duePicker></mat-datepicker>
+                      @if (line.get('checkDueDate')?.hasError('required')) {
+                        <mat-error>{{ arabic.customerPayment.checkDueDateRequired }}</mat-error>
+                      }
+                    </mat-form-field>
+                  </div>
+
+                  <div class="col-md-2 col-6">
+                    <mat-form-field appearance="outline" class="w-100">
+                      <mat-label>{{ arabic.customerPayment.chequeNumber }}</mat-label>
+                      <input matInput formControlName="chequeNumber" autocomplete="off">
+                      @if (line.get('chequeNumber')?.hasError('required')) {
+                        <mat-error>{{ arabic.customerPayment.chequeNumberRequired }}</mat-error>
+                      }
+                    </mat-form-field>
+                  </div>
+
+                  <div class="col-md-2 col-6">
+                    <mat-form-field appearance="outline" class="w-100">
+                      <mat-label>{{ arabic.customerPayment.bankName }}</mat-label>
+                      <input matInput formControlName="bankName" autocomplete="off">
+                    </mat-form-field>
+                  </div>
+                }
+
+                <div class="col-12 detail-line-actions">
+                  <button mat-icon-button type="button" class="remove-line-btn"
+                    (click)="removeDetailLine($index)"
+                    [disabled]="details.length <= 1"
+                    [attr.aria-label]="arabic.customerPayment.removePaymentLine">
+                    <mat-icon>remove_circle_outline</mat-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="details-toolbar">
+          <button mat-stroked-button type="button" class="add-line-btn" (click)="addDetailLine()">
+            <mat-icon>add_circle_outline</mat-icon> {{ arabic.customerPayment.addPaymentLine }}
+          </button>
+        </div>
+
+        <div class="details-total-row">
+          <span>{{ arabic.customerPayment.detailsTotal }}:</span>
+          <span class="details-total-value">
+            {{ detailsTotal | number:'1.2-2' }} {{ arabic.customerPayment.currency }}
+          </span>
         </div>
 
         <mat-form-field appearance="outline" class="w-100 mt-2">
@@ -103,10 +190,17 @@
             </span>
           </div>
         }
+        <!-- Details-mismatch warning (blocked on submit + backend rejects) -->
+        @if (isDetailsMismatch) {
+          <div class="warning-card">
+            <mat-icon>warning</mat-icon>
+            <span>{{ arabic.customerPayment.detailsMismatch }}</span>
+          </div>
+        }
         <!-- ===== Actions ===== -->
         <div class="actions">
           <button mat-raised-button color="accent" (click)="save()"
-            [disabled]="!selectedCustomer || validateForm.invalid">
+            [disabled]="!selectedCustomer || validateForm.invalid || isDetailsMismatch">
             <mat-icon>save</mat-icon> {{ arabic.customerPayment.save }}
           </button>
           <button mat-stroked-button (click)="reset()">

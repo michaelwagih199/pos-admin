@@ -6,7 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { Observable } from 'rxjs';
-import { map, startWith } from 'rxjs/operators';
+import { finalize, map, startWith } from 'rxjs/operators';
 import { CreateCustomerComponent } from 'src/app/customers/dialogs/create-customer/create-customer.component';
 import { CustomerModel } from 'src/app/customers/model/customer-model';
 import { CustomerService } from 'src/app/customers/service/customer.service';
@@ -32,6 +32,7 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatIconButton, MatButton, MatMiniFabButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatFormField, MatLabel, MatInput, MatSuffix, MatHint } from '@angular/material/input';
+import { MatOptionSelectionChange } from '@angular/material/core';
 import { MatAutocompleteTrigger, MatAutocomplete, MatOption } from '@angular/material/autocomplete';
 import { AsyncPipe, DecimalPipe, DatePipe } from '@angular/common';
 
@@ -86,6 +87,9 @@ export class SaleOrderComponent implements OnInit {
   dynamcObjectSelected: DynamicDetailsDao = new DynamicDetailsDao();
 
   totalValue = 0;
+  // Gross line-total sum, kept separately so the save payload keeps sending
+  // the gross: the backend derives netCost = total - discountAmount.
+  private grossTotal = 0;
   paid = 0;
   discount = 0;
 
@@ -96,6 +100,10 @@ export class SaleOrderComponent implements OnInit {
 
   producForm!: FormGroup;
   orderPayment: OrderPaymentModel = new OrderPaymentModel();
+
+  // Guards the search strip against a second submit while a request is in
+  // flight (Enter fires both onSelectionChange and keyup.enter).
+  private searchInFlight = false;
 
   constructor(
     private customerService: CustomerService,
@@ -189,8 +197,11 @@ export class SaleOrderComponent implements OnInit {
     }
   }
 
-  OnProductSelected(selected: string) {
-    this.productSearch(selected);
+  onProductSelected(event: MatOptionSelectionChange) {
+    if (!event.isUserInput || !event.source.selected) {
+      return;
+    }
+    this.productSearch(String(event.source.value ?? ''));
   }
 
   onProductEnter(selected: string) {
@@ -207,11 +218,18 @@ export class SaleOrderComponent implements OnInit {
   }
 
   productSearch(searchKey: string) {
+    // A single Enter can fire both the autocomplete selection and keyup.enter.
+    // Ignore the second call until the in-flight request settles.
+    if (this.searchInFlight) {
+      return;
+    }
+
     if (!searchKey || searchKey.trim() === '') {
       this.openSnackBar('يرجى إدخال اسم أو كود المنتج', '');
       return;
     }
 
+    // Capture the typed values before anything can reset them.
     const canvasTopUnits = this.producForm?.get('quantityControl')?.value ?? 1;
     if (canvasTopUnits <= 0) {
       this.openSnackBar('يرجى إدخال كمية صحيحة (متر/كجم)', '');
@@ -224,14 +242,13 @@ export class SaleOrderComponent implements OnInit {
       return;
     }
 
-    // Read the optional price BEFORE the quantity resets so a failed add (stock
-    // error) leaves the typed value in the input.
+    // The optional price stays in the form until the server accepts the add,
+    // so a failed add (stock error) keeps the cashier's numbers.
     const customPrice = this.producForm?.get('customPrice')?.value ?? null;
 
-this.producForm.get('quantityControl')?.setValue(1);
-this.producForm.get('pieceQuantityControl')?.setValue(1);
     const searchBy = this.saleOrderObj.searchType === AppConstants.SEARCH_BY_CODE ? 'CODE' : 'NAME';
 
+    this.searchInFlight = true;
     if (this.saleOrderObj.searchType === AppConstants.SEARCH_BY_CODE) {
       this.findDynamicByCode(searchKey.trim(), canvasTopUnits, searchBy, pieceQuantity, undefined, customPrice);
     } else {
@@ -257,18 +274,28 @@ this.producForm.get('pieceQuantityControl')?.setValue(1);
     };
 
     this.saleOrderObj.flags.isLoading = true;
-    this.dynamicItemService.findDynamicProductByCode(request).subscribe(
-      (response) => {
+    this.dynamicItemService.findDynamicProductByCode(request)
+      .pipe(finalize(() => {
+        this.searchInFlight = false;
         this.saleOrderObj.flags.isLoading = false;
+      }))
+      .subscribe(
+      (response) => {
         if (response?.data) {
           this.dynamicOrderList = response.data.dynamicDetailsDao || [];
-          this.totalValue = response.data.totalPrice || 0;
-          this.producForm?.get('customPrice')?.setValue(null);
+          // Server totalPrice is the gross line sum; calcTotal applies the discount
+          // and keeps grossTotal for the save payload.
+          this.calcTotal();
+          if (response.data.code === 200) {
+            this.producForm?.get('customPrice')?.setValue(null);
+            this.producForm?.get('quantityControl')?.setValue(1);
+            this.producForm?.get('pieceQuantityControl')?.setValue(1);
+          }
           if (this.saleOrderObj.paymentType === 'CASH') {
             this.paid = this.totalValue;
           }
 
-          // FIX: Show message even if code is 200 (for soft alerts)
+          // Show message even if code is 200 (for soft alerts)
           if (response.data.message && response.data.message !== 'Can Order Product') {
             const message = AppConstants.translate(response.data.message) || response.data.message;
             this.openSnackBar(message, '');
@@ -276,7 +303,6 @@ this.producForm.get('pieceQuantityControl')?.setValue(1);
         }
       },
       (error) => {
-        this.saleOrderObj.flags.isLoading = false;
         console.error('Error in findDynamicByCode', error);
         const errorMsg = error?.error?.message
           ? (AppConstants.translate(error.error.message) || error.error.message)
@@ -296,24 +322,34 @@ this.producForm.get('pieceQuantityControl')?.setValue(1);
       customPrice: customPrice,
     };
     this.saleOrderObj.flags.isLoading = true;
-    this.dynamicItemService.findDynamicByName(request).subscribe(
-      (response) => {
+    this.dynamicItemService.findDynamicByName(request)
+      .pipe(finalize(() => {
+        this.searchInFlight = false;
         this.saleOrderObj.flags.isLoading = false;
+      }))
+      .subscribe(
+      (response) => {
         if (response?.data) {
           this.dynamicOrderList = response.data.dynamicDetailsDao || [];
-          this.totalValue = response.data.totalPrice || 0;
-          this.producForm?.get('customPrice')?.setValue(null);
+          // Server totalPrice is the gross line sum; calcTotal applies the discount
+          // and keeps grossTotal for the save payload.
+          this.calcTotal();
+          if (response.data.code === 200) {
+            this.producForm?.get('customPrice')?.setValue(null);
+            this.producForm?.get('quantityControl')?.setValue(1);
+            this.producForm?.get('pieceQuantityControl')?.setValue(1);
+          }
           if (this.saleOrderObj.paymentType === 'CASH') {
             this.paid = this.totalValue;
           }
-          if (response.data.code && response.data.code !== 200) {
+          // Show the message for both soft alerts (code 200) and failures.
+          if (response.data.message && response.data.message !== 'Can Order Product') {
             const message = AppConstants.translate(response.data.message) || response.data.message;
             this.openSnackBar(message, '');
           }
         }
       },
       (error) => {
-        this.saleOrderObj.flags.isLoading = false;
         console.error('Error in findDynamicByName', error);
         const errorMsg = error?.error?.message
           ? (AppConstants.translate(error.error.message) || error.error.message)
@@ -338,8 +374,11 @@ this.producForm.get('pieceQuantityControl')?.setValue(1);
     );
   }
 
-  OnHumanSelected(selected: string) {
-    this.searchCustomerInout = selected;
+  onHumanSelected(event: MatOptionSelectionChange) {
+    if (!event.isUserInput || !event.source.selected) {
+      return;
+    }
+    this.searchCustomerInout = String(event.source.value ?? '');
     this.findCustomerByName();
   }
 
@@ -391,7 +430,7 @@ isOrderValid(): boolean {
       orderType: 'RETAIL', // default since removed from UI
       paidAmount: this.paid || 0,
       paymentType: this.saleOrderObj.paymentType,
-      total: this.totalValue || 0,
+      total: this.grossTotal || 0,
     };
 
     this.saleOrderObj.flags.isLoading = true;
@@ -416,6 +455,7 @@ isOrderValid(): boolean {
 
   reset() {
     this.totalValue = 0;
+    this.grossTotal = 0;
     this.paid = 0;
     this.discount = 0;
     this.dynamicOrderList = [];
@@ -581,11 +621,10 @@ isOrderValid(): boolean {
 
   // ----- Calculations -----
   calcTotal() {
-    if (!this.dynamicOrderList || this.dynamicOrderList.length === 0) {
-      this.totalValue = 0;
-    } else {
-      this.totalValue = this.dynamicOrderList.reduce((sum, item) => sum + (item.total || 0), 0);
-    }
+    const gross = this.dynamicOrderList?.reduce((sum, item) => sum + (item.total || 0), 0) ?? 0;
+    const discount = Number(this.discount) || 0;
+    this.grossTotal = gross;
+    this.totalValue = Math.max(0, gross - discount);
 
     // If payment type is CASH, set paid = total automatically
     if (this.saleOrderObj.paymentType === 'CASH') {

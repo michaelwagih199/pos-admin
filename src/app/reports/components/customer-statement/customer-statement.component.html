@@ -1,5 +1,7 @@
 <div class="statement-screen" dir="rtl">
 
+  <app-report-brand-header></app-report-brand-header>
+
   <div class="screen-header no-print">
     <mat-icon class="header-icon">description</mat-icon>
     <h2>{{ arabic.customerStatement.title }}</h2>
@@ -151,18 +153,59 @@
           <table class="data-table table-payments">
             <thead>
               <tr>
+                <th class="expand-cell"></th>
                 <th>{{ arabic.customerStatement.table.date }}</th>
                 <th class="num">{{ arabic.customerStatement.table.value }}</th>
+                <th>{{ arabic.customerStatement.table.paymentType }}</th>
+                <th>{{ arabic.customerStatement.table.checkDueDate }}</th>
                 <th>{{ arabic.customerStatement.table.notes }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (p of statement.payments; track p) {
+              @for (p of statement.payments; track p.id) {
                 <tr>
+                  <td class="expand-cell">
+                    <button mat-icon-button type="button" class="expand-btn"
+                      [attr.aria-label]="arabic.customerStatement.expandDetails"
+                      [attr.aria-expanded]="expandedPaymentId === p.id"
+                      (click)="togglePaymentDetails(p)">
+                      <mat-icon>{{ expandedPaymentId === p.id ? 'expand_less' : 'expand_more' }}</mat-icon>
+                    </button>
+                  </td>
                   <td>{{ p.date | date:'yyyy-MM-dd' }}</td>
                   <td class="num">{{ p.value | number:'1.2-2' }}</td>
+                  <td>{{ paymentTypeLabel(p.paymentType) }}</td>
+                  <td>{{ p.checkDueDate ? (p.checkDueDate | date:'yyyy-MM-dd') : '—' }}</td>
                   <td class="notes">{{ p.notes || '—' }}</td>
                 </tr>
+                @if (expandedPaymentId === p.id) {
+                  <tr class="payment-detail-row">
+                    <td colspan="6">
+                      <table class="detail-table">
+                        <thead>
+                          <tr>
+                            <th>{{ arabic.customerStatement.table.paymentType }}</th>
+                            <th class="num">{{ arabic.customerStatement.table.lineAmount }}</th>
+                            <th>{{ arabic.customerStatement.table.chequeNumber }}</th>
+                            <th>{{ arabic.customerStatement.table.bankName }}</th>
+                            <th>{{ arabic.customerStatement.table.checkDueDate }}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (d of p.details ?? []; track $index) {
+                            <tr>
+                              <td>{{ paymentTypeLabel(d.paymentType) }}</td>
+                              <td class="num">{{ d.paymentAmount | number:'1.2-2' }}</td>
+                              <td>{{ d.chequeNumber || '—' }}</td>
+                              <td>{{ d.bankName || '—' }}</td>
+                              <td>{{ d.checkDueDate ? (d.checkDueDate | date:'yyyy-MM-dd') : '—' }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                }
               }
             </tbody>
           </table>

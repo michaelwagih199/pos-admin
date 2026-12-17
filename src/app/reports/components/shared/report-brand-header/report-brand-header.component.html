@@ -1,0 +1,14 @@
+<table class="report-brand" dir="rtl">
+  <tr>
+    <td class="report-brand__name">
+      @if (shopName) {
+        <span>{{ shopName }}</span>
+      }
+    </td>
+    <td class="report-brand__logo">
+      @if (logoDataUri) {
+        <img [src]="logoDataUri" alt=""/>
+      }
+    </td>
+  </tr>
+</table>

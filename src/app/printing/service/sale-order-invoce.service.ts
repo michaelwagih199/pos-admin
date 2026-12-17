@@ -22,4 +22,8 @@ printSaleOrderInvoice(orderCode: any, excludeOrder: string = "Y"): Observable<Bl
   return this.http.get(`${this.baseUrl}/pdf/${orderCode}?excludeOrder=${excludeOrder}`, { responseType: "blob" });
 }
 
+getSaleOrderInvoiceHtml(orderCode: string, excludeOrder: string = 'Y'): Observable<string> {
+  return this.http.get(`${this.baseUrl}/html/${orderCode}`, { params: { excludeOrder }, responseType: 'text' });
+}
+
 }

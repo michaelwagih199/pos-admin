@@ -40,7 +40,23 @@ export class Arabic {
     customerNotFound: "لم يتم العثور على العميل",
     customerRequired: "يجب اختيار العميل",
     overPaymentWarning: "⚠️ قيمة الدفعة أكبر من المتبقي الحالي",
-
+    paymentType: "نوع الدفعة",
+    cash: "نقدي",
+    check: "شيك",
+    checkDueDate: "تاريخ استحقاق الشيك",
+    checkDueDateRequired: "تاريخ الاستحقاق مطلوب للشيك",
+    // --- Master/details (customer_payment_details) ---
+    paymentDetails: "تفاصيل الدفعة",
+    addPaymentLine: "إضافة دفعة",
+    removePaymentLine: "إزالة الدفعة",
+    lineAmount: "مبلغ الدفعة",
+    chequeNumber: "رقم الشيك",
+    chequeNumberRequired: "رقم الشيك مطلوب للشيك",
+    bankName: "اسم البنك",
+    detailsTotal: "إجمالي تفاصيل الدفعة",
+    detailsMismatch: "⚠️ إجمالي تفاصيل الدفعة لا يساوي قيمة الدفعة الإجمالية",
+    mixed: "مختلط",
+    noDetails: "لا توجد تفاصيل لهذه الدفعة",
   };
 
 
@@ -80,6 +96,10 @@ export class Arabic {
     retrievalsSection: "تفاصيل المرتجعات",
     refundCredit: "رصيد",
     refundCash: "كاش",
+    paymentTypeCash: "نقدي",
+    paymentTypeCheck: "شيك",
+    paymentTypeMixed: "مختلط",
+    expandDetails: "عرض تفاصيل الدفعة",
     noOrders: "لا توجد طلبات في هذه الفترة",
     noPayments: "لا توجد دفعات في هذه الفترة",
     noRetrievals: "لا توجد مرتجعات في هذه الفترة",
@@ -96,6 +116,11 @@ export class Arabic {
       notes: "ملاحظات",
       net: "الصافي",
       refund: "طريقة الرد",
+      paymentType: "نوع الدفعة",
+      checkDueDate: "تاريخ استحقاق الشيك",
+      lineAmount: "مبلغ الدفعة",
+      chequeNumber: "رقم الشيك",
+      bankName: "اسم البنك",
     },
   };
 
@@ -147,6 +172,34 @@ export class Arabic {
   };
 
 
+  unitsReport = {
+    title: "تقرير مبيعات الوحدات",
+    period: "الفترة الزمنية",
+    start: "البداية",
+    end: "النهاية",
+    show: "عرض التقرير",
+    export: "تصدير التقرير",
+    totalUnitsSold: "مبيعات (وحدات)",
+    totalUnitsReturned: "مرتجعات (وحدات)",
+    totalNetUnits: "إجمالي صافي الوحدات",
+    totalRollsNet: "صافي (أتواب)",
+    productCount: "عدد الأصناف",
+    totalRow: "الإجمالي",
+    empty: "لا توجد بيانات في هذه الفترة",
+    emptyHint: "اختر الفترة الزمنية ثم اضغط «عرض التقرير»",
+    table: {
+      productCode: "كود المنتج",
+      productName: "الصنف",
+      unit: "الوحدة",
+      unitsSold: "مبيعات (وحدات)",
+      unitsReturned: "مرتجعات (وحدات)",
+      netUnits: "صافي (وحدات)",
+      rollsSold: "مبيعات (أتواب)",
+      rollsReturned: "مرتجعات (أتواب)",
+      rollsNet: "صافي (أتواب)",
+    },
+  };
+
   dailySafeReport = {
     title: "تقرير الخزنة اليومي",
     date: "التاريخ",
@@ -191,6 +244,9 @@ export class Arabic {
     netSafeFormula: "تحصيلات + مبيعات كاش − مرتجعات كاش",
     cashBadge: "كاش",
     creditBadge: "آجل",
+    checkDueDate: "تاريخ استحقاق الشيك",
+    cashPaymentBadge: "نقدي",
+    checkBadge: "شيك",
     noMovementsTitle: "لا توجد حركات في هذا اليوم",
     noMovementsHint: "لم يتم تسجيل أي مبيعات أو مشتريات أو تحصيلات أو مرتجعات في هذا التاريخ.",
   };
@@ -332,4 +388,37 @@ export class Arabic {
 
     }
   }
+
+  homeDashboard = {
+    title: "لوحة اليوم",
+    subtitle: "ملخص عمليات اليوم",
+    refresh: "تحديث",
+    sales: "مبيعات اليوم",
+    invoices: "عدد الفواتير",
+    returns: "المرتجعات",
+    purchases: "المشتريات",
+    lowStock: "أصناف تحت حد التنبيه",
+    outOfStock: "أصناف نافذة",
+    cash: "كاش",
+    credit: "آجل",
+    invoiceUnit: "فاتورة",
+    returnUnit: "مرتجع",
+    purchaseUnit: "فاتورة شراء",
+    currency: "ج.م",
+    loadError: "تعذر تحميل بعض البيانات، حاول التحديث",
+    // charts
+    salesTrend: "اتجاه المبيعات",
+    last7Days: "آخر 7 أيام",
+    cashVsCredit: "مزيج البيع",
+    stockHealth: "حالة المخزون",
+    topProducts: "الأكثر مبيعًا",
+    beforeDiscount: "قبل خصم الفاتورة",
+    ok: "متاح",
+    low: "منخفض",
+    out: "نافذ",
+    noData: "لا توجد بيانات",
+    loading: "جارٍ التحميل…",
+    showData: "عرض بيانات اليوم",
+    hideData: "إخفاء بيانات اليوم",
+  };
 }

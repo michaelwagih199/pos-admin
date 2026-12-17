@@ -8,6 +8,7 @@ import { Arabic } from 'src/app/text';
 import {
   CustomerStatement,
   CustomerStatementService,
+  StatementPaymentRow,
 } from '../../service/customer-statement.service';
 import { Dir } from '@angular/cdk/bidi';
 import { MatIcon } from '@angular/material/icon';
@@ -16,14 +17,15 @@ import { MatCard, MatCardContent } from '@angular/material/card';
 import { MatFormField, MatLabel, MatInput, MatSuffix } from '@angular/material/input';
 import { MatAutocompleteTrigger, MatAutocomplete, MatOption } from '@angular/material/autocomplete';
 import { MatDatepickerInput, MatDatepickerToggle, MatDatepicker } from '@angular/material/datepicker';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { AsyncPipe, DecimalPipe, DatePipe } from '@angular/common';
+import { ReportBrandHeaderComponent } from '../shared/report-brand-header/report-brand-header.component';
 
 @Component({
     selector: 'app-customer-statement',
     templateUrl: './customer-statement.component.html',
     styleUrls: ['./customer-statement.component.scss'],
-    imports: [Dir, MatIcon, MatProgressBar, MatCard, MatCardContent, MatFormField, MatLabel, MatInput, ReactiveFormsModule, MatAutocompleteTrigger, MatSuffix, MatAutocomplete, MatOption, MatDatepickerInput, FormsModule, MatDatepickerToggle, MatDatepicker, MatButton, AsyncPipe, DecimalPipe, DatePipe]
+    imports: [Dir, MatIcon, MatProgressBar, MatCard, MatCardContent, MatFormField, MatLabel, MatInput, ReactiveFormsModule, MatAutocompleteTrigger, MatSuffix, MatAutocomplete, MatOption, MatDatepickerInput, FormsModule, MatDatepickerToggle, MatDatepicker, MatButton, MatIconButton, AsyncPipe, DecimalPipe, DatePipe, ReportBrandHeaderComponent]
 })
 export class CustomerStatementComponent implements OnInit {
   arabic: Arabic = new Arabic();
@@ -41,6 +43,7 @@ export class CustomerStatementComponent implements OnInit {
   isLoading = false;
   loaded = false;
   now: Date = new Date();
+  expandedPaymentId: number | null = null;
 
   constructor(
     private customerService: CustomerService,
@@ -84,6 +87,17 @@ export class CustomerStatementComponent implements OnInit {
   onCustomerSelected(customer: CustomerModel) {
     if (!customer || !customer.id) return;
     this.selectedCustomer = customer;
+  }
+
+  togglePaymentDetails(payment: StatementPaymentRow) {
+    this.expandedPaymentId =
+      this.expandedPaymentId === payment.id ? null : payment.id;
+  }
+
+  paymentTypeLabel(type?: string): string {
+    if (type === 'CHECK') return this.arabic.customerStatement.paymentTypeCheck;
+    if (type === 'MIXED') return this.arabic.customerStatement.paymentTypeMixed;
+    return this.arabic.customerStatement.paymentTypeCash;
   }
 
   loadStatement() {

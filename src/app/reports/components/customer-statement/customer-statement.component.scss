@@ -187,9 +187,12 @@
 .data-table.table-orders     th:nth-child(1) { width: 30%; }
 .data-table.table-orders     th:nth-child(2) { width: 35%; }
 .data-table.table-orders     th:nth-child(3) { width: 35%; }
-.data-table.table-payments   th:nth-child(1) { width: 25%; }
-.data-table.table-payments   th:nth-child(2) { width: 25%; }
-.data-table.table-payments   th:nth-child(3) { width: 50%; }
+.data-table.table-payments   th:nth-child(1) { width: 6%; }
+.data-table.table-payments   th:nth-child(2) { width: 15%; }
+.data-table.table-payments   th:nth-child(3) { width: 17%; }
+.data-table.table-payments   th:nth-child(4) { width: 14%; }
+.data-table.table-payments   th:nth-child(5) { width: 18%; }
+.data-table.table-payments   th:nth-child(6) { width: 30%; }
 .data-table.table-retrievals th:nth-child(1) { width: 18%; }
 .data-table.table-retrievals th:nth-child(2) { width: 18%; }
 .data-table.table-retrievals th:nth-child(3) { width: 18%; }
@@ -202,6 +205,56 @@
 
 .badge {
   @include rt.badge-base;
+}
+
+/* Payment detail expansion (one row per CASH/CHECK line) */
+.expand-cell {
+  inline-size: 56px;
+  text-align: center;
+}
+
+.expand-btn {
+  block-size: var(--vn-tap-min);
+  inline-size: var(--vn-tap-min);
+  color: var(--navy);
+}
+
+.data-table .payment-detail-row > td {
+  padding: 0;
+  background: var(--vn-surface-alt);
+}
+
+.data-table .detail-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: var(--vn-space-2) var(--vn-space-3);
+    font-size: var(--vn-text-sm);
+    text-align: start;
+    border-bottom: 1px solid var(--vn-border-light);
+    white-space: normal;
+  }
+
+  th {
+    background: var(--vn-surface-hover);
+    color: var(--navy);
+    font-weight: var(--vn-weight-bold);
+    border-bottom: 1px solid var(--vn-border);
+  }
+
+  tbody tr:nth-child(even) td {
+    background: transparent;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .num {
+    @include rt.num-cell;
+  }
 }
 
 .statement-footer {

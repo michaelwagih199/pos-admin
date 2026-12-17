@@ -1,10 +1,9 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { forkJoin, Observable } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 import { CustomerModel } from 'src/app/customers/model/customer-model';
-import { CustomerPaymentModel } from 'src/app/customers/model/customer-payment';
 import { CustomerPaymentService } from 'src/app/customers/service/customer-payment.service';
 import { CustomerService } from 'src/app/customers/service/customer.service';
 import { Arabic } from 'src/app/text';
@@ -12,18 +11,19 @@ import { Dir } from '@angular/cdk/bidi';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatIcon } from '@angular/material/icon';
 import { MatCard, MatCardContent } from '@angular/material/card';
-import { MatFormField, MatLabel, MatInput, MatSuffix } from '@angular/material/input';
+import { MatFormField, MatLabel, MatInput, MatSuffix, MatError, MatHint } from '@angular/material/input';
+import { MatSelect } from '@angular/material/select';
 import { MatAutocompleteTrigger, MatAutocomplete, MatOption } from '@angular/material/autocomplete';
 import { MatDivider } from '@angular/material/divider';
 import { MatDatepickerInput, MatDatepickerToggle, MatDatepicker } from '@angular/material/datepicker';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { AsyncPipe, DecimalPipe } from '@angular/common';
 
 @Component({
     selector: 'app-customer-payment',
     templateUrl: './customer-payment.component.html',
     styleUrls: ['./customer-payment.component.scss'],
-    imports: [Dir, MatProgressBar, MatIcon, MatCard, MatCardContent, ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatAutocompleteTrigger, MatSuffix, MatAutocomplete, MatOption, MatDivider, MatDatepickerInput, MatDatepickerToggle, MatDatepicker, MatButton, AsyncPipe, DecimalPipe]
+    imports: [Dir, MatProgressBar, MatIcon, MatCard, MatCardContent, ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatError, MatHint, MatSelect, MatAutocompleteTrigger, MatSuffix, MatAutocomplete, MatOption, MatDivider, MatDatepickerInput, MatDatepickerToggle, MatDatepicker, MatButton, MatIconButton, AsyncPipe, DecimalPipe]
 })
 export class CustomerPaymentComponent implements OnInit {
   private fb = inject(FormBuilder);
@@ -46,9 +46,14 @@ export class CustomerPaymentComponent implements OnInit {
   ngOnInit(): void {
     this.validateForm = this.fb.group({
       paymentDate: [this.today(), [Validators.required]],
+      // Auto-synced from Σ detail lines — kept editable; save is blocked on mismatch.
       paymentValue: [null, [Validators.required, Validators.min(0.01)]],
       notes: [null],
+      details: this.fb.array([]),
     });
+    this.details.valueChanges.subscribe(() => this.syncMasterTotal());
+    // Start with one line — the old single-line behavior stays reachable.
+    this.addDetailLine();
     this.loadCustomers();
   }
 
@@ -85,6 +90,58 @@ export class CustomerPaymentComponent implements OnInit {
     return this.allCustomers.filter((c) =>
       c.customerName?.toLowerCase().includes(text)
     );
+  }
+
+  // ---------- Detail lines (FormArray) ----------
+  get details(): FormArray {
+    return this.validateForm.get('details') as FormArray;
+  }
+
+  addDetailLine(): void {
+    const line: FormGroup = this.fb.group({
+      paymentType: ['CASH'],           // null → CASH default on save (matches backend fallback)
+      amount: [null, [Validators.required, Validators.min(0.01)]],
+      checkDueDate: [null],
+      chequeNumber: [null],
+      bankName: [null],
+    });
+    this.details.push(line);
+  }
+
+  removeDetailLine(index: number): void {
+    if (this.details.length <= 1) return; // keep at least one line
+    this.details.removeAt(index);
+  }
+
+  /** Mirrors the backend CHECK rules: due date + cheque number required. */
+  onLineTypeChange(index: number, type: string | null): void {
+    const line = this.details.at(index);
+    const dueControl = line.get('checkDueDate');
+    const chequeControl = line.get('chequeNumber');
+    if (type !== 'CHECK') {
+      dueControl?.setValue(null);
+      chequeControl?.setValue(null);
+    }
+    dueControl?.setValidators(type === 'CHECK' ? [Validators.required] : []);
+    chequeControl?.setValidators(type === 'CHECK' ? [Validators.required] : []);
+    dueControl?.updateValueAndValidity();
+    chequeControl?.updateValueAndValidity();
+  }
+
+  get detailsTotal(): number {
+    return this.details.controls.reduce(
+      (sum, line) => sum + (Number(line.get('amount')?.value) || 0), 0);
+  }
+
+  private syncMasterTotal(): void {
+    // Master paymentValue auto-syncs from Σ lines — the backend still rejects
+    // a mismatched save (Σ(details) must equal the master total exactly).
+    this.validateForm.get('paymentValue')?.setValue(this.detailsTotal, { emitEvent: false });
+  }
+
+  get isDetailsMismatch(): boolean {
+    const v = Number(this.validateForm?.get('paymentValue')?.value) || 0;
+    return v !== this.detailsTotal;
   }
 
   // ---------- Events ----------
@@ -127,29 +184,51 @@ export class CustomerPaymentComponent implements OnInit {
       this.toast(this.arabic.customerPayment.customerRequired);
       return;
     }
+    if (this.details.invalid) {
+      this.details.markAllAsTouched();
+      return;
+    }
     if (this.validateForm.invalid) {
       this.validateForm.markAllAsTouched();
       return;
     }
 
     const v = this.validateForm.value;
-    const payload: CustomerPaymentModel = {
-      ...new CustomerPaymentModel(),
-      paymentDate: v.paymentDate,
-      paymentValue: v.paymentValue,
-      notes: v.notes || '',
-      customer: this.selectedCustomer,
+    const total = this.detailsTotal;
+    if (Number(v.paymentValue) !== total) {
+      this.toast(this.arabic.customerPayment.detailsMismatch);
+      return;
+    }
+
+    const payload = {
+      model: {
+        paymentDate: v.paymentDate,
+        paymentValue: total,
+        notes: v.notes || '',
+        customer: this.selectedCustomer,
+      },
+      details: this.details.controls.map((line) => {
+        const lv: any = line.value;
+        const isCheck = lv.paymentType === 'CHECK';
+        return {
+          paymentType: isCheck ? 'CHECK' : 'CASH',
+          amount: Number(lv.amount),
+          checkDueDate: isCheck ? lv.checkDueDate || null : null,
+          chequeNumber: isCheck ? lv.chequeNumber || null : null,
+          bankName: isCheck ? lv.bankName || null : null,
+        };
+      }),
     };
 
     this.isLoading = true;
     this.customerPaymentService
-      .createPayment(payload, this.selectedCustomer.id)
+      .createPaymentWithDetails(payload, this.selectedCustomer.id)
       .subscribe(
         () => {
           this.isLoading = false;
           this.toast(this.arabic.customerPayment.savedSuccess);
           this.loadBalance(this.selectedCustomer!.id);
-          this.validateForm.patchValue({ paymentValue: null, notes: null });
+          this.resetLines();
         },
         (err) => {
           this.isLoading = false;
@@ -158,11 +237,18 @@ export class CustomerPaymentComponent implements OnInit {
       );
   }
 
+  private resetLines(): void {
+    this.details.clear();
+    this.addDetailLine();
+    this.validateForm.patchValue({ paymentValue: null, notes: null });
+  }
+
   reset() {
     this.selectedCustomer = null;
     this.currentBalance = 0;
     this.customerControl.setValue('');
     this.validateForm.reset({ paymentDate: this.today() });
+    this.resetLines();
   }
 
   // ---------- Computed ----------

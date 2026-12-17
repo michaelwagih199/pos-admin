@@ -11,6 +11,7 @@ import { TreasuryComponent } from './components/safe/treasury/treasury.component
 import { CollectorReportComponent } from './components/collector-report/collector-report.component';
 import { SafeDailyReportComponent } from './components/safe/safe-daily-report/safe-daily-report.component';
 import { SupplierStatementComponent } from './components/supplier-statement/supplier-statement.component';
+import { UnitsReportComponent } from './components/units-report/units-report.component';
 
 const routes: Routes = [
   {
@@ -46,6 +47,7 @@ const routes: Routes = [
 
             { path: 'daily-safe', component: SafeDailyReportComponent, canActivate: [AuthGaurdService] },  // 👈 new
             { path: 'supplier-statement', component: SupplierStatementComponent, canActivate: [AuthGaurdService] },
+            { path: 'units', component: UnitsReportComponent, canActivate: [AuthGaurdService] },
 
     ]
   }
